@@ -1,6 +1,7 @@
 package com.limelight;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import android.content.pm.ActivityInfo;
@@ -91,6 +92,19 @@ public class GameRulesTest {
         // Single and paired fingers keep their normal touch meaning
         assertEquals(Game.TAP_NONE, Game.multiFingerTapAction(1, 50));
         assertEquals(Game.TAP_NONE, Game.multiFingerTapAction(2, 50));
+    }
+
+    @Test
+    public void theMenuDrawsItsOwnCursorOnlyWhileCaptureIsHeld() {
+        // The overlay menu drives a software cursor from the captured deltas rather than
+        // releasing pointer capture: re-acquiring it afterwards loses the mouse's motion
+        // events on Samsung's Android 10 input stack. The system cursor serves the menu
+        // whenever nothing is captured.
+        assertTrue(Game.menuShouldUseSoftwareCursor(true, false, true));
+        assertFalse("ungrabbed input", Game.menuShouldUseSoftwareCursor(false, false, true));
+        assertFalse("cursor already free", Game.menuShouldUseSoftwareCursor(true, true, true));
+        assertFalse("no capture held", Game.menuShouldUseSoftwareCursor(true, false, false));
+        assertFalse("ungrabbed and free", Game.menuShouldUseSoftwareCursor(false, true, false));
     }
 
 }
