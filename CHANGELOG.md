@@ -13,6 +13,7 @@ steps and the checksums for each version.
 
 ## [Unreleased]
 
+<<<<<<< HEAD
 ### Changed
 
 - **Multi-finger tap gestures match upstream Moonlight:** a three-finger tap toggles the
@@ -31,6 +32,21 @@ steps and the checksums for each version.
   `SOURCE_MOUSE_RELATIVE`) is recognised too, and the stream view keeps view focus while
   captured so the menu's selection highlight can't cut off its events. A mouse
   connecting while the cursor was freed deliberately no longer steals capture back.
+=======
+### Added
+
+- **A Brightness tile in the stream menu,** from Moonlight X. It opens the slider for a gamepad
+  or remote, and it isn't offered on Android TV, where the app can't set the screen's brightness.
+- **A "Left edge swipe action" setting,** also from Moonlight X: a swipe in from the left edge
+  opens the overlay menu or the brightness slider, or does nothing (brightness by default).
+
+### Changed
+
+- **The left edge asks for a swipe, not a tap.** A swipe in from the edge does the action above;
+  a tap on the edge no longer takes touches away from the game.
+- **The brightness slider hides a couple of seconds after it was last changed,** however it was
+  opened; a touch on the stream closes it sooner.
+>>>>>>> feature/brightness-edge-swipe
 
 ## [0.2.1] - 2026-10-23
 
