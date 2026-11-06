@@ -4375,9 +4375,9 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         if (clientCursorView == null) {
             FrameLayout container = (FrameLayout) streamView.getParent();
             clientCursorView = new ImageView(this);
-            clientCursorView.setImageResource(R.drawable.ic_stream_cursor);
+            clientCursorView.setImageResource(R.drawable.ic_menu_cursor);
             clientCursorView.setVisibility(View.GONE);
-            int cursorSize = (int) (28 * getResources().getDisplayMetrics().density);
+            int cursorSize = (int) (24 * getResources().getDisplayMetrics().density);
             container.addView(clientCursorView, new FrameLayout.LayoutParams(cursorSize, cursorSize));
             // Seed once at the centre, matching where the native virtual cursor
             // starts; later shows keep the last position so it stays with the host cursor
@@ -4428,10 +4428,9 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         }
         clientCursorX = Math.max(0, Math.min(clientCursorX, container.getWidth()));
         clientCursorY = Math.max(0, Math.min(clientCursorY, container.getHeight()));
-        // The arrow's tip sits at about (1.5, 1.5) of its 24dp viewport
-        float hotspot = clientCursorView.getWidth() * 1.5f / 24f;
-        clientCursorView.setTranslationX(clientCursorX - hotspot);
-        clientCursorView.setTranslationY(clientCursorY - hotspot);
+        // Same artwork and hotspot fractions as the menu cursor
+        clientCursorView.setTranslationX(clientCursorX - clientCursorView.getWidth() * 0.78f);
+        clientCursorView.setTranslationY(clientCursorY - clientCursorView.getHeight() * 0.38f);
     }
 
     private void setFloatingButtonShown(boolean shown) {
