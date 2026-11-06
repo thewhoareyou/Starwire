@@ -49,6 +49,7 @@ public class OverlayMenuViewTest {
         @Override public void onToggleMouseEmulation() { events.add("mouseEmulation"); flip(OverlayMenuView.TOGGLE_MOUSE_EMULATION); }
         @Override public void onShowKeyboard() { events.add("keyboard"); }
         @Override public void onSendGuideButton() { events.add("guide"); }
+        @Override public void onShowBrightness() { events.add("brightness"); }
         @Override public void onCustomCommand(CustomCommand command) { events.add("custom"); }
         @Override public void onMenuOpened() { events.add("opened"); }
         @Override public void onMenuClosed() { events.add("closed"); }
