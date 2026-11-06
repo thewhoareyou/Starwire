@@ -201,6 +201,11 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     private int menuCursorButtonState;
     private ImageView menuCursorView;
 
+    // Both drawn cursors share ic_menu_cursor, an up-pointing arrow whose tip
+    // sits at about (0.23, 0.11) of the sprite's bounds
+    private static final float CURSOR_TIP_X = 0.23f;
+    private static final float CURSOR_TIP_Y = 0.11f;
+
     // The stream cursor is a drawn sprite over the video that follows the pointer,
     // for hosts whose cursor isn't visible in the stream (headless captures).
     // It only exists while the pointer is captured and the system cursor hidden.
@@ -4345,9 +4350,8 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         View container = (View) menuCursorView.getParent();
         menuCursorX = Math.max(0, Math.min(menuCursorX, container.getWidth()));
         menuCursorY = Math.max(0, Math.min(menuCursorY, container.getHeight()));
-        // The triangle sprite points right, so its tip sits near the right edge
-        menuCursorView.setTranslationX(menuCursorX - menuCursorView.getWidth() * 0.78f);
-        menuCursorView.setTranslationY(menuCursorY - menuCursorView.getHeight() * 0.38f);
+        menuCursorView.setTranslationX(menuCursorX - menuCursorView.getWidth() * CURSOR_TIP_X);
+        menuCursorView.setTranslationY(menuCursorY - menuCursorView.getHeight() * CURSOR_TIP_Y);
     }
 
     private void dispatchMenuTouch(int action) {
@@ -4428,9 +4432,8 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         }
         clientCursorX = Math.max(0, Math.min(clientCursorX, container.getWidth()));
         clientCursorY = Math.max(0, Math.min(clientCursorY, container.getHeight()));
-        // Same artwork and hotspot fractions as the menu cursor
-        clientCursorView.setTranslationX(clientCursorX - clientCursorView.getWidth() * 0.78f);
-        clientCursorView.setTranslationY(clientCursorY - clientCursorView.getHeight() * 0.38f);
+        clientCursorView.setTranslationX(clientCursorX - clientCursorView.getWidth() * CURSOR_TIP_X);
+        clientCursorView.setTranslationY(clientCursorY - clientCursorView.getHeight() * CURSOR_TIP_Y);
     }
 
     private void setFloatingButtonShown(boolean shown) {
