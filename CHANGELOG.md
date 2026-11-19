@@ -13,6 +13,28 @@ steps and the checksums for each version.
 
 ## [Unreleased]
 
+### Added
+
+- **A "Show stream cursor" setting,** in Settings under Input. While it is on, a drawn cursor
+  tracks the mouse over the stream whenever the Android pointer is captured and hidden, so a
+  mouse stays visible on hosts whose own cursor never appears in the video. It hands off to the
+  system cursor when that is freed, and to the stream menu's cursor while the menu is up.
+
+### Changed
+
+- **Three-finger tap toggles the soft keyboard, and four or more fingers open the stream
+  menu.** Three fingers used to open the menu; the menu now matches upstream Moonlight's
+  mapping. The gestures run ahead of every mouse/touch mode, including pan/zoom and
+  touch-disabled, and a slow press counts as a touch, not a tap.
+
+### Fixed
+
+- **The Bluetooth mouse keeps working while the stream menu is up.** The menu stays under
+  pointer capture and shows a software cursor driven by the mouse's deltas; its clicks become
+  touches on the menu tiles, and a click off the sheet dismisses it. Previously the mouse went
+  dead in the menu on Samsung devices, which also report captured motion with a different
+  source code that is now recognised.
+
 ## [0.3.0] - 2026-11-16
 
 ### Added
