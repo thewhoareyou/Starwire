@@ -240,6 +240,12 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     private float clientCursorY;
     private ImageView clientCursorView;
 
+    // The normalised cursor position the host is given in remote desktop mouse mode.
+    // Deltas are accumulated here rather than inside sendMouseMoveAsMousePosition so the
+    // drawn cursor can read the same value: what you see is exactly what the host was sent.
+    private float absMousePosX = 0.5f;
+    private float absMousePosY = 0.5f;
+
     // Floating menu button (from Artemide): tap opens the overlay menu, drag moves it, and
     // FloatingButton remembers where it was dragged
     private ImageButton floatingMenuButton;
@@ -933,6 +939,16 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     static boolean clientCursorShouldShow(boolean settingEnabled, boolean grabbedInput,
             boolean cursorVisible, boolean pointerCaptureHeld, boolean menuCursorActive) {
         return settingEnabled && grabbedInput && !cursorVisible && pointerCaptureHeld && !menuCursorActive;
+    }
+
+    // The normalised position a delta moves the cursor to in remote desktop mouse mode,
+    // clamped to the stream. The host is sent this same value, so the drawn cursor
+    // reading it can't drift from the host's. Checked by GameRulesTest.
+    static float mousePositionAfterDelta(float position, float delta, int referenceSize) {
+        if (referenceSize <= 1) {
+            return position;
+        }
+        return Math.max(0, Math.min(position + delta / referenceSize, 1));
     }
 
 
@@ -2450,13 +2466,13 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                     short deltaY = (short)inputCaptureProvider.getRelativeAxisY(event);
 
                     if (deltaX != 0 || deltaY != 0) {
-                        advanceClientCursor(deltaX, deltaY);
                         if (prefConfig.absoluteMouseMode) {
                             // NB: view may be null, but we can unconditionally use streamView because we don't need to adjust
                             // relative axis deltas for the position of the streamView within the parent's coordinate system.
-                            conn.sendMouseMoveAsMousePosition(deltaX, deltaY, (short)streamView.getWidth(), (short)streamView.getHeight());
+                            sendMouseDeltaAsPosition(deltaX, deltaY, streamView.getWidth(), streamView.getHeight());
                         }
                         else {
+                            advanceClientCursor(deltaX, deltaY);
                             conn.sendMouseMove(deltaX, deltaY);
                         }
                     }
@@ -2481,7 +2497,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
                             // Touchpads must be smaller than (65535, 65535)
                             if (xMax <= Short.MAX_VALUE && yMax <= Short.MAX_VALUE) {
-                                placeClientCursor(event.getX(), event.getY(), xMax, yMax);
+                                setAbsMousePosition(event.getX(), event.getY(), xMax, yMax);
                                 conn.sendMousePosition((short)event.getX(), (short)event.getY(),
                                                        (short)xMax, (short)yMax);
                             }
@@ -2813,7 +2829,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         eventX = Math.min(Math.max(eventX, 0), streamView.getWidth());
         eventY = Math.min(Math.max(eventY, 0), streamView.getHeight());
 
-        placeClientCursor(eventX, eventY, streamView.getWidth(), streamView.getHeight());
+        setAbsMousePosition(eventX, eventY, streamView.getWidth(), streamView.getHeight());
         conn.sendMousePosition((short)eventX, (short)eventY, (short)streamView.getWidth(), (short)streamView.getHeight());
     }
 
@@ -4686,18 +4702,40 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         clampAndMoveClientCursor();
     }
 
-    // Absolute-position devices report in their own coordinate plane; scale it
-    // onto the container the same way the host scales it onto the stream.
-    private void placeClientCursor(float x, float y, float referenceWidth, float referenceHeight) {
-        if (!clientCursorOn || clientCursorView == null || referenceWidth <= 0 || referenceHeight <= 0) {
+    // In remote desktop mouse mode the host cursor is placed absolutely: the position is
+    // accumulated here and sent with every move, and the drawn cursor reads the same
+    // value, so the two can never drift apart.
+    private void sendMouseDeltaAsPosition(float deltaX, float deltaY, int referenceWidth, int referenceHeight) {
+        if (referenceWidth <= 1 || referenceHeight <= 1) {
             return;
         }
-        View container = (View) clientCursorView.getParent();
-        if (container == null) {
+        absMousePosX = mousePositionAfterDelta(absMousePosX, deltaX, referenceWidth);
+        absMousePosY = mousePositionAfterDelta(absMousePosY, deltaY, referenceHeight);
+        conn.sendMousePosition((short) (absMousePosX * (referenceWidth - 1)),
+                (short) (absMousePosY * (referenceHeight - 1)),
+                (short) referenceWidth, (short) referenceHeight);
+        syncClientCursorToMousePosition();
+    }
+
+    // Absolute input reports a position in its own reference frame. Remember it as where
+    // the host's cursor now is, so later relative deltas accumulate from the truth.
+    private void setAbsMousePosition(float x, float y, float referenceWidth, float referenceHeight) {
+        if (referenceWidth <= 0 || referenceHeight <= 0) {
             return;
         }
-        clientCursorX = x / referenceWidth * container.getWidth();
-        clientCursorY = y / referenceHeight * container.getHeight();
+        absMousePosX = Math.max(0, Math.min(x / referenceWidth, 1));
+        absMousePosY = Math.max(0, Math.min(y / referenceHeight, 1));
+        syncClientCursorToMousePosition();
+    }
+
+    // The video fills the stream view, so a normalised position lands proportionally
+    // across it; the view itself may sit inside its container with a border around it.
+    private void syncClientCursorToMousePosition() {
+        if (!clientCursorOn || clientCursorView == null) {
+            return;
+        }
+        clientCursorX = streamView.getX() + absMousePosX * streamView.getWidth();
+        clientCursorY = streamView.getY() + absMousePosY * streamView.getHeight();
         clampAndMoveClientCursor();
     }
 

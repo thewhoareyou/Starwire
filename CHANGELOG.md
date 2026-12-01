@@ -29,6 +29,10 @@ steps and the checksums for each version.
 
 ### Fixed
 
+- **The drawn stream cursor tracks the host cursor exactly in remote desktop mouse mode.**
+  Both read one accumulated position, where before the cursor accumulated deltas on its
+  own and drifted away from the host's. Outside that mode the host applies its own
+  acceleration to relative movement, so a drawn cursor can only follow approximately.
 - **The Bluetooth mouse keeps working while the stream menu is up.** The menu stays under
   pointer capture and shows a software cursor driven by the mouse's deltas; its clicks become
   touches on the menu tiles, and a click off the sheet dismisses it. Previously the mouse went

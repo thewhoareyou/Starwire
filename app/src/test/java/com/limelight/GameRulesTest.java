@@ -108,6 +108,33 @@ public class GameRulesTest {
     }
 
     @Test
+    public void mouseDeltasMoveThePositionInProportionToTheReference() {
+        // A delta of half the reference width moves the cursor half way across the stream,
+        // whatever the units; smaller references make the same delta count for more
+        assertEquals(0.75f, Game.mousePositionAfterDelta(0.5f, 250, 1000), 0.0001f);
+        assertEquals(0.6f, Game.mousePositionAfterDelta(0.5f, 100, 1000), 0.0001f);
+        assertEquals(0.7f, Game.mousePositionAfterDelta(0.5f, 100, 500), 0.0001f);
+        assertEquals(0.4f, Game.mousePositionAfterDelta(0.5f, -100, 1000), 0.0001f);
+    }
+
+    @Test
+    public void mousePositionsClampAtTheStreamEdges() {
+        // Deltas past an edge are spent, not saved up: the cursor waits at the edge, and the
+        // next delta back starts from it. Since the host is sent the same clamped position,
+        // the drawn cursor and the host's stay together at the edges too.
+        assertEquals(1f, Game.mousePositionAfterDelta(0.9f, 500, 1000), 0.0001f);
+        assertEquals(0f, Game.mousePositionAfterDelta(0.1f, -500, 1000), 0.0001f);
+        assertEquals(0.9f, Game.mousePositionAfterDelta(1f, -100, 1000), 0.0001f);
+    }
+
+    @Test
+    public void aMissingReferenceLeavesThePositionAlone() {
+        // Before layout the stream view has no size; a delta then must not divide by it
+        assertEquals(0.5f, Game.mousePositionAfterDelta(0.5f, 100, 0), 0.0001f);
+        assertEquals(0.5f, Game.mousePositionAfterDelta(0.5f, 100, 1), 0.0001f);
+    }
+
+    @Test
     public void theStreamCursorShowsOnlyForACapturedHiddenPointer() {
         // The drawn stream cursor exists so a mouse stays visible when the host cursor
         // isn't in the video. It hands off to the system cursor when that is freed, and
