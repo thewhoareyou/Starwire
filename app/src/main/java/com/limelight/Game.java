@@ -458,6 +458,13 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         streamView.setInputCallbacks(this);
 
         panZoomHandler = new PanZoomHandler(this, streamView);
+        // Zooming or panning moves the video the host cursor is in, so the drawn cursor
+        // has to follow in the same frame rather than wait for the next mouse event
+        panZoomHandler.setTransformListener(() -> {
+            if (prefConfig != null && prefConfig.absoluteMouseMode) {
+                syncClientCursorToMousePosition();
+            }
+        });
 
         // Listen for touch events on the background touch view to enable trackpad mode
         // to work on areas outside of the StreamView itself. We use a separate View

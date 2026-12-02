@@ -26,6 +26,8 @@ public class PanZoomHandler {
     private float gestureStartScale = 1.0f;
     private float gestureStartX, gestureStartY;
     private boolean gestureStartValid;
+    // Told whenever the stream's position or zoom changes, so a drawn cursor can follow
+    private Runnable transformListener;
 
     public PanZoomHandler(Context context, View streamView) {
         this.streamView = streamView;
@@ -44,6 +46,13 @@ public class PanZoomHandler {
 
     public boolean isZoomed() {
         return scaleFactor > 1.0f;
+    }
+
+    /**
+     * Register a listener run every time the stream view's position or zoom changes.
+     */
+    public void setTransformListener(Runnable listener) {
+        transformListener = listener;
     }
 
     /**
@@ -130,6 +139,10 @@ public class PanZoomHandler {
 
         streamView.setX(childX);
         streamView.setY(childY);
+
+        if (transformListener != null) {
+            transformListener.run();
+        }
     }
 
     private class ScaleListener extends ScaleGestureDetector.SimpleOnScaleGestureListener {
