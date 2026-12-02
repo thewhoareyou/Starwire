@@ -15,6 +15,8 @@ steps and the checksums for each version.
 
 ### Added
 
+- Host cursor tracking. With the `cursord` companion running on the host Mac (see `macos/cursord`), the drawn stream cursor follows the real cursor position reported over the network rather than an estimate: no jump on the first movement, exact tracking in any mouse mode, and correction when something else moves the cursor on the host. Without the companion nothing changes.
+
 - **A "Show stream cursor" setting,** in Settings under Input. While it is on, a drawn cursor
   tracks the mouse over the stream whenever the Android pointer is captured and hidden, so a
   mouse stays visible on hosts whose own cursor never appears in the video. It hands off to the
