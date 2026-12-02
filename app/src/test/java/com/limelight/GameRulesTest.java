@@ -135,6 +135,18 @@ public class GameRulesTest {
     }
 
     @Test
+    public void theCursorScalesWithTheZoomedStream() {
+        // Unzoomed, a position half way across the view lands half way across it
+        assertEquals(500f, Game.cursorPositionInContainer(0, 0.5f, 1000, 1f), 0.0001f);
+        // Zoomed in 2x, the same position on the stream moves twice as far across the
+        // container, as the video it is in does
+        assertEquals(1000f, Game.cursorPositionInContainer(0, 0.5f, 1000, 2f), 0.0001f);
+        // A panned view shifts the position with it, even off the container's edge
+        assertEquals(300f, Game.cursorPositionInContainer(-200, 0.5f, 1000, 1f), 0.0001f);
+        assertEquals(120f, Game.cursorPositionInContainer(120, 0f, 1000, 2f), 0.0001f);
+    }
+
+    @Test
     public void theStreamCursorShowsOnlyForACapturedHiddenPointer() {
         // The drawn stream cursor exists so a mouse stays visible when the host cursor
         // isn't in the video. It hands off to the system cursor when that is freed, and

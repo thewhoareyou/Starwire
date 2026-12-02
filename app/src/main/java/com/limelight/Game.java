@@ -951,6 +951,13 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         return Math.max(0, Math.min(position + delta / referenceSize, 1));
     }
 
+    // Where a normalised position on the stream lands in the container, with the view
+    // scaled about its top-left corner as pan/zoom leaves it. Checked by GameRulesTest.
+    static float cursorPositionInContainer(float viewPosition, float normalisedPosition,
+                                           int viewSize, float viewScale) {
+        return viewPosition + normalisedPosition * viewSize * viewScale;
+    }
+
 
     @Override
     public void onConfigurationChanged(Configuration newConfig) {
@@ -4729,13 +4736,16 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     }
 
     // The video fills the stream view, so a normalised position lands proportionally
-    // across it; the view itself may sit inside its container with a border around it.
+    // across it; pan/zoom scales the view about its top-left corner, so the position
+    // scales with it, and the view may sit inside its container with a border around it.
     private void syncClientCursorToMousePosition() {
         if (!clientCursorOn || clientCursorView == null) {
             return;
         }
-        clientCursorX = streamView.getX() + absMousePosX * streamView.getWidth();
-        clientCursorY = streamView.getY() + absMousePosY * streamView.getHeight();
+        clientCursorX = cursorPositionInContainer(streamView.getX(), absMousePosX,
+                streamView.getWidth(), streamView.getScaleX());
+        clientCursorY = cursorPositionInContainer(streamView.getY(), absMousePosY,
+                streamView.getHeight(), streamView.getScaleY());
         clampAndMoveClientCursor();
     }
 
