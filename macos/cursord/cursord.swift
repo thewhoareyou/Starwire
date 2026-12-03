@@ -12,6 +12,7 @@
 // Positions are normalized 0-1 on the display containing the cursor,
 // origin top-left, y down — the same space Android absolute mouse input uses.
 
+import ApplicationServices
 import CoreGraphics
 import Foundation
 
@@ -102,7 +103,32 @@ func enforceCursorVisible() {
     }
 }
 
+// Fail loud when the permission needed to post events is missing. macOS ties
+// the grant to the exact binary hash, so every rebuild silently breaks the
+// typing-hide enforcement unless it is re-granted. Without this check the
+// only symptom was a cursor that never came back, hours of debugging deep.
+// Writes /tmp/cursord-status for kvm-doctor regardless of outcome.
+func permissionSelfCheck() {
+    var missing: [String] = []
+    let ax = AXIsProcessTrusted()
+    if !ax { missing.append("accessibility") }
+    var post = true
+    if #available(macOS 10.15, *) {
+        post = CGPreflightPostEventAccess()
+    }
+    if !post { missing.append("postevent") }
+    let status = "accessibility=\(ax) postevent=\(post)\n"
+    try? status.write(toFile: "/tmp/cursord-status", atomically: true, encoding: .utf8)
+    if !missing.isEmpty {
+        let msg = "cursord: FATAL: missing permission (\(missing.joined(separator: ","))) — "
+            + "macOS will silently drop the cursor-restore events. Remove and re-add cursord in "
+            + "System Settings > Privacy & Security > Accessibility, then restart the agent.\n"
+        FileHandle.standardError.write(msg.data(using: .utf8)!)
+    }
+}
+
 func run() -> Int32 {
+    permissionSelfCheck()
     let sock = socket(AF_INET, SOCK_DGRAM, 0)
     guard sock >= 0 else { perror("socket"); return 1 }
 
