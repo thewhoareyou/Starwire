@@ -61,6 +61,47 @@ func buildPositionPacket(nonce: UInt32, seq: UInt32, x: Float, y: Float) -> [UIn
     return out
 }
 
+
+// MARK: - Cursor visibility enforcement
+//
+// macOS hides the cursor while typing, and ONLY physical mouse movement brings
+// it back — synthetic movement from remote input never counts (Sunshine #3433).
+// On a headless host driven purely by streaming clients the cursor therefore
+// stays invisible forever: position and clicks keep working, but nothing ever
+// composites the sprite into the video. While a stream is active (signalled by
+// /tmp/cursord-stream-active, written by stream-start.sh) we watch visibility
+// and immediately re-show the cursor using the zero-click sequence validated
+// in Sunshine PR 5350: reassociate, show, zero-delta move. No synthetic clicks,
+// so nothing in the UI can be activated accidentally.
+
+typealias CGCursorIsVisibleFn = @convention(c) () -> DarwinBoolean
+typealias CGDisplayShowCursorFn = @convention(c) (CGDirectDisplayID) -> CGError
+
+let cgFramework = dlopen("/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics", RTLD_NOW)
+let cursorIsVisible: CGCursorIsVisibleFn? = cgFramework.flatMap {
+    dlsym($0, "CGCursorIsVisible").map { unsafeBitCast($0, to: CGCursorIsVisibleFn.self) }
+}
+let displayShowCursor: CGDisplayShowCursorFn? = cgFramework.flatMap {
+    dlsym($0, "CGDisplayShowCursor").map { unsafeBitCast($0, to: CGDisplayShowCursorFn.self) }
+}
+
+let streamActiveFile = "/tmp/cursord-stream-active"
+
+func streamIsActive() -> Bool {
+    access(streamActiveFile, F_OK) == 0
+}
+
+func enforceCursorVisible() {
+    guard let vis = cursorIsVisible, let show = displayShowCursor else { return }
+    guard !vis().boolValue else { return }
+    CGAssociateMouseAndMouseCursorPosition(1)
+    _ = show(CGMainDisplayID())
+    if let cur = CGEvent(source: nil)?.location {
+        CGEvent(mouseEventSource: nil, mouseType: .mouseMoved,
+                mouseCursorPosition: cur, mouseButton: .left)?.post(tap: .cghidEventTap)
+    }
+}
+
 func run() -> Int32 {
     let sock = socket(AF_INET, SOCK_DGRAM, 0)
     guard sock >= 0 else { perror("socket"); return 1 }
@@ -82,9 +123,12 @@ func run() -> Int32 {
     var clients: [String: Client] = [:]
     var lastX: Float = -1, lastY: Float = -1
 
+    var lastEnforce: Double = 0
     while true {
         let active = clients.values.contains { now() - $0.lastSeen < clientStaleAfter }
-        var tv = timeval(tv_sec: active ? 0 : 6, tv_usec: active ? Int32(pollIntervalUsec) : 0)
+        let streaming = streamIsActive()
+        let ticking = active || streaming
+        var tv = timeval(tv_sec: ticking ? 0 : 6, tv_usec: ticking ? Int32(pollIntervalUsec) : 0)
         var fds = fd_set()
         fdZero(&fds)
         fdSet(sock, &fds)
@@ -122,6 +166,14 @@ func run() -> Int32 {
                     lastX = x; lastY = y
                 }
             }
+        }
+
+        // Visibility enforcement: while any stream is active, never let the
+        // cursor stay hidden. Rate-limited; a successful unhide flips the probe
+        // so the sequence normally fires exactly once per typing burst.
+        if streaming, now() - lastEnforce > 0.25 {
+            enforceCursorVisible()
+            lastEnforce = now()
         }
 
         // Expire stale clients.
